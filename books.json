@@ -1,0 +1,23 @@
+[
+  {
+    "id": 1,
+    "title": "Book 1",
+    "author": "Author 1",
+    "publisher": "Publisher 1",
+    "price": 3000.99
+  },
+  {
+    "id": 2,
+    "title": "Book 2",
+    "author": "Author 2",
+    "publisher": "Publisher 2",
+    "price": 15.99
+  },
+  {
+    "id": 3,
+    "title": "Book 3",
+    "author": "Author 3",
+    "publisher": "Publisher 3",
+    "price": 20.99
+  }
+]

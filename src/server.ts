@@ -4,6 +4,12 @@ import fs from "node:fs/promises";
 import path from "node:path";
 
 const DB_PATH = path.join(process.cwd(), "books.json");
+
+async function readBooks(): Promise<any[]> {
+  const data = await fs.readFile(DB_PATH, { encoding: "utf-8" });
+  return JSON.parse(data);
+}
+
 function getRequestBody(req: IncomingMessage): Promise<any>{
 
   return new Promise((resolve, reject) => {
@@ -24,8 +30,7 @@ function getRequestBody(req: IncomingMessage): Promise<any>{
 }
 
 const server = http.createServer(async (req, res) => {
-  const data = await fs.readFile(DB_PATH, { encoding: "utf-8" });
-  const parsedData = JSON.parse(data);
+  const parsedData = await readBooks();
   // console.log(" Data: ", data);
 
   // GET /books

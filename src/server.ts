@@ -114,11 +114,26 @@ const updateBook: Handler = async (req, res, params) => {
   sendResponse(res, 200, "success", "Book updated successfully", updatedBook);
 };
 
+// DELETE /books/:id - delete a book
+const deleteBook: Handler = async (_req, res, params) => {
+  const books = await readBooks();
+
+  const bookIndex = books.findIndex((book) => book.id === Number(params.id));
+  if (bookIndex === -1) {
+    return sendResponse(res, 404, "error", "Book not found");
+  }
+
+  const [deletedBook] = books.splice(bookIndex, 1);
+  await writeBooks(books);
+  sendResponse(res, 200, "success", "Book deleted successfully", deletedBook);
+};
+
 // ---------- Routes ----------
 const routes: Record<string, Handler> = {
   "GET /books": getBooks,
   "POST /books": createBook,
   "PATCH /books/:id": updateBook,
+  "DELETE /books/:id": deleteBook,
 };
 
 // Match "PATCH /books/1" with "PATCH /books/:id" and pull out { id: "1" }

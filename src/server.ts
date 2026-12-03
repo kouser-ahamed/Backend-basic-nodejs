@@ -10,6 +10,12 @@ async function readBooks(): Promise<any[]> {
   return JSON.parse(data);
 }
 
+async function writeBooks(books: any[]): Promise<void> {
+  await fs.writeFile(DB_PATH, JSON.stringify(books, null, 2), {
+    encoding: "utf-8",
+  });
+}
+
 function getRequestBody(req: IncomingMessage): Promise<any>{
 
   return new Promise((resolve, reject) => {
@@ -54,9 +60,7 @@ const server = http.createServer(async (req, res) => {
       publisher: body.publisher,
       price: body.price,
     });
-    await fs.writeFile(DB_PATH, JSON.stringify(parsedData, null, 2), {
-      encoding: "utf-8",
-    });
+    await writeBooks(parsedData);
     res.end(
       JSON.stringify({
         data: parsedData,

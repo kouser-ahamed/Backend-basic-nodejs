@@ -6,15 +6,21 @@ const PORT = 5000;
 const DB_PATH = path.join(process.cwd(), "books.json");
 
 // ---------- Types ----------
-type Book = {
+interface Book {
   id: number;
   title: string;
   author?: string;
   publisher: string;
   price: number;
-};
+}
 
-type Handler = (req: IncomingMessage, res: ServerResponse) => Promise<void>;
+type Params = Record<string, string>;
+
+type Handler = (
+  req: IncomingMessage,
+  res: ServerResponse,
+  params: Params,
+) => Promise<void>;
 
 // ---------- DB helpers ----------
 async function readBooks(): Promise<Book[]> {
@@ -55,7 +61,7 @@ function sendResponse(
   data?: unknown,
 ): void {
   res.writeHead(statusCode, { "Content-Type": "application/json" });
-  res.end(JSON.stringify({ status, message, data }));
+  res.end(JSON.stringify({ data, status, message }));
 }
 
 // ---------- Controllers ----------
@@ -83,22 +89,77 @@ const createBook: Handler = async (req, res) => {
   sendResponse(res, 201, "success", "Book created successfully", newBook);
 };
 
+// PATCH /books/:id - update an existing book
+
+const updateBook: Handler = async (req, res, params) => {
+  const body = await getRequestBody(req);
+  const books = await readBooks();
+
+  const bookIndex = books.findIndex((book) => book.id === Number(params.id));
+  if (bookIndex === -1) {
+    return sendResponse(res, 404, "error", "Book not found");
+  }
+
+  const oldBook = books[bookIndex]!;
+  const updatedBook: Book = {
+    ...oldBook,
+    title: body.title ?? oldBook.title,
+    author: body.author ?? oldBook.author,
+    publisher: body.publisher ?? oldBook.publisher,
+    price: body.price ?? oldBook.price,
+  };
+
+  books[bookIndex] = updatedBook;
+  await writeBooks(books);
+  sendResponse(res, 200, "success", "Book updated successfully", updatedBook);
+};
+
 // ---------- Routes ----------
 const routes: Record<string, Handler> = {
   "GET /books": getBooks,
   "POST /books": createBook,
+  "PATCH /books/:id": updateBook,
 };
+
+// Match "PATCH /books/1" with "PATCH /books/:id" and pull out { id: "1" }
+function matchRoute(method = "", url = "") {
+  const urlParts = url.split("?")[0]!.split("/");
+
+  for (const [key, handler] of Object.entries(routes)) {
+    const [routeMethod, routePath = ""] = key.split(" ");
+    const routeParts = routePath.split("/");
+
+    if (routeMethod !== method || routeParts.length !== urlParts.length) {
+      continue;
+    }
+
+    const params: Params = {};
+    const isMatch = routeParts.every((part, i) => {
+      if (part.startsWith(":")) {
+        params[part.slice(1)] = urlParts[i]!;
+        return true;
+      }
+      return part === urlParts[i];
+    });
+
+    if (isMatch) {
+      return { handler, params };
+    }
+  }
+
+  return null;
+}
 
 // ---------- Server ----------
 const server = http.createServer(async (req, res) => {
-  const handler = routes[`${req.method} ${req.url}`];
+  const match = matchRoute(req.method, req.url);
 
-  if (!handler) {
+  if (!match) {
     return sendResponse(res, 404, "error", "Route not found");
   }
 
   try {
-    await handler(req, res);
+    await match.handler(req, res, match.params);
   } catch (error) {
     const message = error instanceof Error ? error.message : "Server error";
     sendResponse(res, 500, "error", message);
